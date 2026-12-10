@@ -18,3 +18,5 @@ Initial release.
 - `graph.html` viewer, with a strict Content Security Policy, and the `--no-html` flag
 - `community N` command
 - `--version` flag
+- A bare method name (`callers get`) finds `o.get`, or lists every candidate when several match
+- The `graph.html` counter shows what the current filters display

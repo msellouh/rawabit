@@ -185,6 +185,30 @@ class TestCli(Base):
         self.assertIn('x.html:2', out)
         self.assertEqual(self.run_cli('explain', 'x.html#post', '--repo', self.repo)[0], 0)
 
+    def test_bare_method_name_finds_qualified(self):
+        self.make({'m.js': 'const o={get(k){return k}};\nfunction u(){o.get(1)}\n'})
+        self.run_cli('build', self.repo)
+        rc, out, _ = self.run_cli('callers', 'get', '--repo', self.repo)
+        self.assertEqual(rc, 0)
+        self.assertIn('m.js:2 m.js#u', out)
+        self.assertEqual(out, self.run_cli('callers', 'o.get', '--repo', self.repo)[1])
+
+    def test_bare_method_name_ambiguous_lists_candidates(self):
+        self.make({'m.js': 'const o={get(k){return k}};\nclass A{get(x){}}\nfunction u(){o.get(1)}\n'})
+        self.run_cli('build', self.repo)
+        rc, out, _ = self.run_cli('callers', 'get', '--repo', self.repo)
+        self.assertEqual(rc, 3)
+        self.assertIn('m.js#o.get', out)
+        self.assertIn('m.js#A.get', out)
+        self.assertEqual(self.run_cli('callers', 'nope.get', '--repo', self.repo)[0], 4)
+
+    def test_function_name_beats_method_suffix(self):
+        self.make({'m.js': 'const o={get(k){}};\nfunction get(){}\nfunction u(){get()}\n'})
+        self.run_cli('build', self.repo)
+        rc, out, _ = self.run_cli('callers', 'get', '--repo', self.repo)
+        self.assertEqual(rc, 0)
+        self.assertIn('m.js#u', out)
+
     def test_impact_closure(self):
         rc, out, _ = self.run_cli('impact', 'c', '--repo', self.repo)
         self.assertEqual(rc, 0)
@@ -1042,6 +1066,44 @@ class TestPackage(Base):
             h = fh.read()
         self.assertIn('<html lang="en" dir="ltr">', h)
         self.assertEqual(re.findall(r'[^\x00-\x7f]', h), [])
+
+    def test_html_stat_follows_filters(self):
+        """#stat counts what the filters show, not only the totals once after layout."""
+        self.make({'app.js': 'function a(){ b(); }\nfunction b(){}\n'})
+        self.run_cli('build', self.repo)
+        with open(os.path.join(self.repo, '.rawabit', 'graph.html'), encoding='utf-8') as fh:
+            h = fh.read()
+        draw = re.search(r'function draw\(\)\{.*?\nfunction frame', h, re.S).group(0)
+        self.assertIn('updStat()', draw)                              # every redraw (each filter calls draw) refreshes it
+        upd = re.search(r'function updStat\(\)\{.*?\}\n', h, re.S)
+        self.assertIsNotNone(upd)
+        self.assertIn('nodeOn(i)', upd.group(0))
+        self.assertIn('edgeOn(e)', upd.group(0))
+
+    @unittest.skipUnless(os.environ.get('RAWABIT_BROWSER_TESTS'), 'set RAWABIT_BROWSER_TESTS=1 (needs Playwright + Chromium)')
+    def test_html_stat_in_browser(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest('playwright is not installed')
+        self.make({'app.js': 'function a(){ b(); }\nfunction b(){}\nfunction c(){ d(); }\nfunction d(){}\n'})
+        self.run_cli('build', self.repo)
+        url = 'file://' + os.path.join(self.repo, '.rawabit', 'graph.html')
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            pg = b.new_context(bypass_csp=True).new_page()
+            pg.goto(url)
+            pg.wait_for_function("document.getElementById('stat').textContent!==''")
+            self.assertEqual(pg.text_content('#stat'), '4 functions | 2 edges')
+            opts = pg.eval_on_selector_all('#comm option', 'os=>os.map(o=>o.value)')
+            pg.select_option('#comm', opts[1])
+            self.assertEqual(pg.text_content('#stat'), '2 / 4 functions | 1 / 2 edges')
+            pg.uncheck('#kinds input')
+            self.assertEqual(pg.text_content('#stat'), '2 / 4 functions | 0 / 2 edges')
+            pg.select_option('#comm', '0')
+            pg.check('#kinds input')
+            self.assertEqual(pg.text_content('#stat'), '4 functions | 2 edges')
+            b.close()
 
     def test_generated_output_is_ascii(self):
         demo = os.path.join(ROOT, 'examples', 'demo')

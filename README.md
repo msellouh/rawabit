@@ -104,6 +104,11 @@ The endpoint node comes from the request body `{action: 'saveItem', ...}` in
 Query commands accept `--repo R` (default `.`) and `--max-tokens N` (default
 2000; longer output is cut with a note).
 
+`NAME` is a function name (`save`), a full id (`app.js#save`) or a method
+name with its owner (`store.get`). A bare method name such as `get` also
+works: when only one method has that name it is used, and when several do,
+they are listed with their full ids (exit code 3).
+
 ### Exit codes
 
 | Code | Meaning |

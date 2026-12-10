@@ -1969,9 +1969,11 @@ function draw(){const r=window.devicePixelRatio||1;ctx.setTransform(r,0,0,r,0,0)
   ctx.globalAlpha=near(i)?1:0.15;ctx.fillStyle=color(D.n[i][4]);ctx.beginPath();ctx.arc(X[i],Y[i],rad,0,6.2832);ctx.fill();}
  ctx.globalAlpha=1;ctx.fillStyle='#1f2328';ctx.font=(11/s)+'px system-ui,sans-serif';ctx.direction='ltr';
  for(let i=0;i<N;i++)if(nodeOn(i)&&(i===sel||(sel>=0&&near(i))||(s>2.2&&sel<0)))ctx.fillText(D.n[i][1],X[i]+4/s,Y[i]-4/s);
- ctx.setTransform(1,0,0,1,0,0);}
+ ctx.setTransform(1,0,0,1,0,0);if(tick>=300)updStat();}
 function frame(){if(tick<300){for(let k=0;k<6&&tick<300;k++)step();if(!touched)fit();draw();requestAnimationFrame(frame);}
- else document.getElementById('stat').textContent=N+' functions | '+E.length+' edges';}
+ else updStat();}
+function updStat(){let n=0,m=0;for(let i=0;i<N;i++)if(nodeOn(i))n++;for(const e of E)if(edgeOn(e))m++;
+ document.getElementById('stat').textContent=(n===N&&m===E.length?N+' functions | '+E.length+' edges':n+' / '+N+' functions | '+m+' / '+E.length+' edges');}
 function el(t,txt,cls){const x=document.createElement(t);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x;}
 function nodeBtn(i,extra){const b=el('button',D.n[i][0]+(extra||''));b.onclick=()=>select(i,true);return b;}
 function select(i,center){if(i>=0&&!nodeOn(i)){fc=0;cs.value='0';}sel=i;side.replaceChildren();
@@ -2271,6 +2273,8 @@ class Graph:
         c = pref or c
         if not c:
             c = [self.nodes[i] for i in self.modules.get(q, []) if i in self.nodes]
+        if not c and '.' not in q and '#' not in q:    # bare method name: `get` lists o.get, A.get, ... as suggestions
+            c = [n for n in self.nodes.values() if n['kind'] == 'method' and n['name'].rsplit('.', 1)[-1] == q]
         return sorted(c, key=lambda n: (n['file'], n['line'], n['id']))
 
 
