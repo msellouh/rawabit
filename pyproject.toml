@@ -1,0 +1,35 @@
+# Copyright (c) 2026 msellouh
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rawabit"
+version = "0.1.0"
+description = "A dependency-free static code map for HTML, JavaScript and Python repositories."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "msellouh" }]
+keywords = ["static-analysis", "code-map", "call-graph", "javascript", "python", "html"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/msellouh/rawabit"
+Source = "https://github.com/msellouh/rawabit"
+Issues = "https://github.com/msellouh/rawabit/issues"
+Changelog = "https://github.com/msellouh/rawabit/blob/main/CHANGELOG.md"
+
+[project.scripts]
+rawabit = "rawabit.cli:run"
+
+[tool.setuptools.packages.find]
+where = ["src"]

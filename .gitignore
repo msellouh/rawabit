@@ -1,0 +1,8 @@
+# Copyright (c) 2026 msellouh
+.rawabit/
+__pycache__/
+*.pyc
+build/
+dist/
+*.egg-info/
+.venv/
